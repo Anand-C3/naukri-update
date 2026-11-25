@@ -62,11 +62,13 @@ function runSingleRefresh() {
   return child.status === 0;
 }
 
+const WORKFLOW_FILE = process.env.WORKFLOW_FILE || "naukri-refresh.yml";
+
 function dispatchNextSession() {
   const repo = process.env.GITHUB_REPOSITORY;
   if (repo) {
-    log(`Dispatching next session to GitHub Actions for repo ${repo}...`);
-    const res = spawnSync("gh", ["workflow", "run", "naukri-refresh.yml", "--repo", repo], {
+    log(`Dispatching next session to GitHub Actions for repo ${repo} (workflow: ${WORKFLOW_FILE})...`);
+    const res = spawnSync("gh", ["workflow", "run", WORKFLOW_FILE, "--repo", repo], {
       stdio: "inherit",
       env: process.env
     });
@@ -88,7 +90,7 @@ function checkOtherActiveRuns() {
     const res = spawnSync("gh", [
       "run", "list",
       "--repo", repo,
-      "--workflow", "naukri-refresh.yml",
+      "--workflow", WORKFLOW_FILE,
       "--status", "in_progress",
       "--json", "databaseId"
     ], { env: process.env, encoding: "utf8" });
