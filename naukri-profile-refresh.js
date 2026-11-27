@@ -87,8 +87,8 @@ async function dismissPopups(page) {
     }
 
     await page.evaluate(() => {
-      // Remove overlays and backdrops
-      const overlays = document.querySelectorAll('.overlay, .backdrop, [class*="modal-backdrop"], .survey-container, [class*="nps"], [class*="overlay"]');
+      // Remove overlays and backdrops (including NPS survey modals)
+      const overlays = document.querySelectorAll('.overlay, .backdrop, [class*="modal-backdrop"], .survey-container, [class*="nps"], [class*="overlay"], #ni-desktop-nps-profile, [data-section-name="ni-desktop-nps-profile"], .md__backdrop, .ratingContainer');
       overlays.forEach(el => {
         if (el && !el.closest('#resumeHeadlineTxt') && !el.closest('form')) {
           el.remove();
@@ -383,7 +383,15 @@ async function googleLogin(ctx, page) {
         // Click edit icon for Resume headline directly with Playwright pointer
         const editIcon = page.locator('[aria-label="Edit resume headline"], [aria-label*="Edit resume headline"], #lazyResumeHead span.edit, .widgetHead:has-text("Resume headline") .edit').first();
         await editIcon.scrollIntoViewIfNeeded().catch(() => {});
-        await editIcon.click();
+        await dismissPopups(page);
+        try {
+          await editIcon.click({ force: true, timeout: 5000 });
+        } catch {
+          await page.evaluate(() => {
+            const el = document.querySelector('[aria-label="Edit resume headline"]') || document.querySelector('#lazyResumeHead span.edit') || document.querySelector('.widgetHead span.edit');
+            if (el) el.click();
+          });
+        }
         await page.waitForTimeout(1000);
 
         const textarea = page.locator("#resumeHeadlineTxt");
@@ -393,11 +401,18 @@ async function googleLogin(ctx, page) {
         const updated = nextHeadline(current);
 
         await textarea.fill(updated);
-        await page
-          .getByRole("button", { name: /^save$/i })
-          .first()
-          .click({ force: true });
-        await textarea.waitFor({ state: "hidden", timeout: 15000 });
+        try {
+          await page
+            .getByRole("button", { name: /^save$/i })
+            .first()
+            .click({ force: true, timeout: 5000 });
+        } catch {
+          await page.evaluate(() => {
+            const btn = Array.from(document.querySelectorAll('button')).find(b => /^save$/i.test(b.innerText.trim()));
+            if (btn) btn.click();
+          });
+        }
+        await textarea.waitFor({ state: "hidden", timeout: 15000 }).catch(() => {});
 
         // Wait for save & dismiss post-update popup ("Power up your profile with Pro", etc.)
         await page.waitForTimeout(2000);
