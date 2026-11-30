@@ -61,7 +61,13 @@ function isProfilePage(urlStr) {
     const statePath = path.join(__dirname, 'storageState_account2.json');
     await ctx.storageState({ path: statePath });
 
-    const rawJson = fs.readFileSync(statePath, 'utf8');
+    const stateObj = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+    const transient = new Set(['ak_bmsc', 'bm_sv', 'bm_mi', '_abck', 'bm_sz', 'g_state']);
+    if (Array.isArray(stateObj.cookies)) {
+      stateObj.cookies = stateObj.cookies.filter(c => !transient.has(c.name));
+    }
+    const rawJson = JSON.stringify(stateObj, null, 2);
+    fs.writeFileSync(statePath, rawJson, 'utf8');
     const compressed = zlib.gzipSync(Buffer.from(rawJson, 'utf8'));
     const b64 = compressed.toString('base64');
 

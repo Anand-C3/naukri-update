@@ -276,8 +276,11 @@ async function googleLogin(ctx, page) {
       }
 
       if (jsonStr) {
-        fs.writeFileSync(path.join(__dirname, "storageState.json"), jsonStr, "utf8");
-        log("Successfully loaded and validated storageState.json from NAUKRI_SESSION_B64.");
+        const parsed = JSON.parse(jsonStr);
+        const transient = new Set(["ak_bmsc", "bm_sv", "bm_mi", "_abck", "bm_sz", "g_state"]);
+        if (Array.isArray(parsed.cookies)) parsed.cookies = parsed.cookies.filter(c => !transient.has(c.name));
+        fs.writeFileSync(path.join(__dirname, "storageState.json"), JSON.stringify(parsed, null, 2), "utf8");
+        log("Successfully loaded and sanitized storageState.json from NAUKRI_SESSION_B64.");
       } else {
         log("Error: Could not decode NAUKRI_SESSION_B64 into valid JSON.");
       }
